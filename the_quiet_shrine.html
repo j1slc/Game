@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>THE QUIET SHRINE — A Journey of Light</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Inter:wght@400;500;600&family=Noto+Sans+Arabic:wght@400;500;600&display=swap');
+:root{--paper:#f1f2ef;--mist:#b9c0c0;--gold:#c4a35a;--red:#941d2d;--ink:#242629}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#c6d0d0;color:var(--ink);font-family:Inter,Arial,sans-serif}
+canvas{display:block}#game{position:fixed;inset:0}#ui{position:fixed;inset:0;pointer-events:none}
+.top{position:absolute;top:22px;left:0;right:0;text-align:center;color:#fff;text-shadow:0 2px 16px #28313a88;letter-spacing:.34em;font-family:Cinzel,serif;font-size:clamp(15px,2vw,23px)}
+.sub{display:block;margin-top:8px;font:10px Inter,sans-serif;letter-spacing:.24em;opacity:.8}
+.panel{position:absolute;left:24px;top:22px;padding:13px 16px;border:1px solid #ffffff75;background:#f1f2efb8;backdrop-filter:blur(12px);border-radius:3px;min-width:160px;box-shadow:0 8px 30px #27323a16}
+.panel small{display:block;font-size:9px;letter-spacing:.18em;color:#62696b;margin-bottom:7px}
+.count{font-family:Cinzel,serif;font-size:22px;color:#8b6c32}.progress{height:3px;background:#c9ceca;margin-top:9px}.progress i{display:block;height:100%;width:0;background:var(--gold);transition:width .4s}
+.lang{position:absolute;right:22px;top:22px;pointer-events:auto;border:1px solid #ffffffa8;background:#f1f2efb8;color:#34393a;padding:9px 13px;font-size:10px;letter-spacing:.12em;cursor:pointer;backdrop-filter:blur(10px)}
+.hint{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);background:#202529c9;color:#fff;padding:12px 19px;border:1px solid #ffffff35;border-radius:2px;font-size:12px;letter-spacing:.08em;opacity:0;transition:opacity .2s;white-space:nowrap}
+.hint.show{opacity:1}.interact{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);padding:12px 23px;border:1px solid #e6d5a6;background:#242629d9;color:#f7f3e9;letter-spacing:.14em;font-size:11px;display:none;pointer-events:auto;cursor:pointer}
+.interact.show{display:block}.interact b{color:#e2c477;margin-right:9px}
+.toast{position:absolute;top:20%;left:50%;transform:translate(-50%,-8px);color:white;text-shadow:0 2px 12px #202529;font-family:Cinzel,serif;letter-spacing:.2em;font-size:clamp(13px,2vw,19px);opacity:0;transition:.5s;text-align:center;width:90%}.toast.show{opacity:1;transform:translate(-50%,0)}
+.intro{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(#c3cccd77,#24292b80);pointer-events:auto;transition:opacity .8s}
+.introbox{text-align:center;color:white;padding:30px;max-width:540px}.introbox h1{font:500 clamp(30px,6vw,58px) Cinzel,serif;letter-spacing:.18em;margin:0 0 12px;text-shadow:0 4px 24px #20252955}.introbox p{font-size:12px;letter-spacing:.12em;line-height:2;opacity:.9}.start{margin-top:24px;padding:14px 28px;background:#941d2d;color:white;border:0;font-size:11px;letter-spacing:.2em;cursor:pointer}.controls{position:absolute;bottom:18px;left:18px;color:#fff;text-shadow:0 1px 5px #222;font-size:10px;letter-spacing:.08em;opacity:.85}
+.mobile{display:none;position:absolute;bottom:22px;right:20px;pointer-events:auto;gap:8px}.mobile button{width:46px;height:46px;border-radius:50%;border:1px solid #ffffff88;background:#24262988;color:#fff;font-size:17px;touch-action:none}
+@media(max-width:700px){.panel{left:12px;top:65px;min-width:130px;padding:10px}.lang{right:12px;top:12px}.top{top:15px}.controls{display:none}.mobile{display:flex;flex-wrap:wrap;width:150px;justify-content:center}.mobile .wide{width:100%;border-radius:4px;font-size:10px;letter-spacing:.1em}.hint{bottom:100px;font-size:10px}.interact{bottom:76px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="ui">
+  <div class="top">THE QUIET SHRINE<span class="sub" id="subtitle">A JOURNEY OF LIGHT</span></div>
+  <div class="panel"><small id="progressLabel">LANTERNS AWAKENED</small><div class="count"><span id="count">0</span> / 5</div><div class="progress"><i id="bar"></i></div></div>
+  <button class="lang" id="lang">العربية</button>
+  <div class="hint" id="hint"></div><button class="interact" id="interact"><b>E</b><span id="interactText">LIGHT LANTERN</span></button>
+  <div class="toast" id="toast"></div>
+  <div class="controls" id="controls">W A S D / ARROWS — MOVE &nbsp; • &nbsp; MOUSE — LOOK &nbsp; • &nbsp; E — INTERACT</div>
+  <div class="mobile"><button data-move="forward">↑</button><button data-move="left">←</button><button data-move="back">↓</button><button data-move="right">→</button><button class="wide" id="mobileAction">INTERACT</button></div>
+  <div class="intro" id="intro"><div class="introbox"><h1>THE QUIET SHRINE</h1><p id="introText">A silent path waits beneath the snow.<br>Find the lanterns. Restore the warmth. Open the way.</p><button class="start" id="start">BEGIN YOUR JOURNEY</button></div></div>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const mount=document.getElementById('game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xc4cdce);scene.fog=new THREE.FogExp2(0xc4cdce,.012);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,250);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xeaf2f4,0x555b62,2.05));
+const sun=new THREE.DirectionalLight(0xfff4df,2.4);sun.position.set(-18,30,12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-45;sun.shadow.camera.right=45;sun.shadow.camera.top=45;sun.shadow.camera.bottom=-45;scene.add(sun);
+const mats={snow:new THREE.MeshStandardMaterial({color:0xf0f1ed,roughness:1}),ice:new THREE.MeshStandardMaterial({color:0xc2cbcc,roughness:.95}),stone:new THREE.MeshStandardMaterial({color:0x70777a,roughness:1}),dark:new THREE.MeshStandardMaterial({color:0x242629,roughness:.95}),red:new THREE.MeshStandardMaterial({color:0x941d2d,roughness:.8}),wood:new THREE.MeshStandardMaterial({color:0x393638,roughness:1}),gold:new THREE.MeshStandardMaterial({color:0xc4a35a,metalness:.35,roughness:.55}),bark:new THREE.MeshStandardMaterial({color:0x33383a,roughness:1})};
+function mesh(geo,mat,x,y,z,parent=scene){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function box(x,y,z,sx,sy,sz,mat,parent=scene){return mesh(new THREE.BoxGeometry(sx,sy,sz),mat,x,y,z,parent)}
+// Ground and snowy path
+box(0,-.55,-27,100,1,100,mats.snow);
+for(let i=0;i<14;i++){let z=8-i*5;let slab=box(0,.02,z,4.2,.16,3.2,mats.ice);slab.rotation.y=(i%2?.025:-.025)}
+// Low-poly mountain silhouettes
+for(let i=0;i<18;i++){let a=i/18*Math.PI*2,r=42+Math.random()*8,h=9+Math.random()*13;let m=mesh(new THREE.ConeGeometry(8,h,5),i%3?mats.ice:mats.stone,Math.cos(a)*r,h/2-1,Math.sin(a)*r-20);m.rotation.y=Math.random()*1.5}
+// Torii gates
+function torii(z,scale=1){let g=new THREE.Group();scene.add(g);g.position.z=z;let red=mats.red;box(-4.1*scale,3*scale,0,.48*scale,6*scale,.55*scale,red,g);box(4.1*scale,3*scale,0,.48*scale,6*scale,.55*scale,red,g);box(0,5.7*scale,0,10.5*scale,.55*scale,.8*scale,red,g);box(0,4.65*scale,0,8.5*scale,.35*scale,.65*scale,red,g);let cap=box(0,6.15*scale,0,11.5*scale,.28*scale,1.05*scale,mats.dark,g);cap.rotation.z=.015;return g}
+torii(-10,1);torii(-49,1.12);
+// shrine platform, stairs and pagoda
+for(let i=0;i<8;i++){let z=-42-i*1.05;box(0,.18+i*.11,z,9+i*.35,.35,2,mats.stone)}
+box(0,2.1,-52,10,.7,7,mats.dark);box(0,4,-52,7,.3,5,mats.wood);box(0,5.6,-52,8,.35,5.5,mats.dark);box(0,6.2,-52,9,.25,6,mats.ice);
+for(let i=0;i<3;i++){let y=7+i*1.35;box(0,y,-52,6.5-i*.9,.28,4.5-i*.65,mats.wood);let roof=mesh(new THREE.ConeGeometry(5-i*.6,.8,4),mats.dark,0,y+.45,-52);roof.rotation.y=Math.PI/4}
+function lantern(x,z){let group=new THREE.Group();scene.add(group);group.position.set(x,0,z);let base=mesh(new THREE.CylinderGeometry(.38,.5,.3,5),mats.stone,0,.15,0,group);mesh(new THREE.BoxGeometry(.55,.7,.55),mats.dark,0,.68,0,group);let paneMat=new THREE.MeshStandardMaterial({color:0x394047,emissive:0x000000,roughness:.4});let pane=mesh(new THREE.BoxGeometry(.42,.48,.42),paneMat,0,.68,0,group);let roof=mesh(new THREE.ConeGeometry(.55,.32,4),mats.stone,0,1.2,0,group);roof.rotation.y=Math.PI/4;mesh(new THREE.CylinderGeometry(.08,.08,.25,5),mats.stone,0,1.47,0,group);const light=new THREE.PointLight(0xffc96b,0,8,2);light.position.set(0,.8,0);group.add(light);return {group,paneMat,light,lit:false}}
+const lanterns=[];[[-5,3],[5,-4],[-5,-17],[5,-25],[-4,-35]].forEach(p=>lanterns.push(lantern(...p)));
+// Stone lanterns and bare trees
+for(let side of [-1,1]){for(let i=0;i<6;i++){let z=2-i*7.4,x=side*(7.3+(i%2)*.7);let l=lantern(x,z);l.lit=true;l.light.intensity=.25;l.paneMat.emissive.setHex(0x38250c)}
+for(let i=0;i<5;i++){let x=side*(12+Math.random()*5),z=-4-i*10;let trunk=mesh(new THREE.CylinderGeometry(.12,.3,5,5),mats.bark,x,2.5,z);trunk.rotation.z=side*.1;for(let b=0;b<3;b++){let branch=mesh(new THREE.CylinderGeometry(.045,.11,2.8,4),mats.bark,x+side*(b-1)*.55,4,z);branch.rotation.z=(b-1)*.6;}}}
+// Side buildings
+for(let side of [-1,1]){for(let i=0;i<2;i++){let z=-8-i*20,x=side*12;box(x,1.8,z,6,3.6,6,mats.dark);box(x,3.8,z,7,.35,7,mats.wood);let roof=mesh(new THREE.ConeGeometry(5.3,1.4,4),mats.dark,x,4.35,z);roof.rotation.y=Math.PI/4;box(x,1.4,z+3.08,2.5,2.8,.15,mats.wood)}}
+// Player low-poly wanderer
+const player=new THREE.Group();scene.add(player);player.position.set(0,0,9);
+const cloth=new THREE.MeshStandardMaterial({color:0x242629,roughness:1}), scarf=new THREE.MeshStandardMaterial({color:0x941d2d,roughness:1}), straw=new THREE.MeshStandardMaterial({color:0xc4a35a,roughness:1}), skin=new THREE.MeshStandardMaterial({color:0xb68d72,roughness:1});
+mesh(new THREE.CylinderGeometry(.42,.55,1.35,6),cloth,0,1.05,0,player);
+mesh(new THREE.SphereGeometry(.36,7,5),skin,0,1.95,0,player);
+let hat=mesh(new THREE.ConeGeometry(.95,.22,8),straw,0,2.35,0,player);hat.scale.z=.72;
+mesh(new THREE.BoxGeometry(1.45,.3,.72),straw,0,1.7,0,player);
+mesh(new THREE.BoxGeometry(.35,1.2,.18),scarf,0,1.25,.45,player);
+for(let s of [-1,1]){let arm=mesh(new THREE.CylinderGeometry(.13,.18,.85,5),cloth,s*.53,1.25,0,player);arm.rotation.z=s*.22;let leg=mesh(new THREE.CylinderGeometry(.18,.22,.8,5),cloth,s*.23,.35,0,player);leg.rotation.z=s*.04}
+mesh(new THREE.BoxGeometry(.13,.95,.13),mats.dark,.52,.75,.12,player).rotation.z=-.6;
+// Gate barrier
+const gate=new THREE.Group();scene.add(gate);gate.position.set(0,1.2,-39);
+box(-3,1.2,0,.4,2.4,.5,mats.red,gate);box(3,1.2,0,.4,2.4,.5,mats.red,gate);box(0,2.3,0,6.8,.4,.7,mats.red,gate);box(0,.8,0,6,.25,.5,mats.dark,gate);
+let gateOpen=false;
+const snowGeo=new THREE.BufferGeometry(),n=1100,pos=new Float32Array(n*3),vel=[];for(let i=0;i<n;i++){pos[i*3]=(Math.random()-.5)*75;pos[i*3+1]=Math.random()*28;pos[i*3+2]=(Math.random()-.5)*100-18;vel.push(.015+Math.random()*.035)}snowGeo.setAttribute('position',new THREE.BufferAttribute(pos,3));const flakes=new THREE.Points(snowGeo,new THREE.PointsMaterial({color:0xffffff,size:.12,transparent:true,opacity:.8}));scene.add(flakes);
+let yaw=0,keys={},started=false,nearest=-1,toastTimer;const ui=id=>document.getElementById(id);
+let lang='en';
+const words={en:{subtitle:'A JOURNEY OF LIGHT',progress:'LANTERNS AWAKENED',interact:'LIGHT LANTERN',hint:'A quiet lantern waits nearby.',begin:'BEGIN YOUR JOURNEY',intro:'A silent path waits beneath the snow.<br>Find the lanterns. Restore the warmth. Open the way.',controls:'W A S D / ARROWS — MOVE  •  MOUSE — LOOK  •  E — INTERACT',gate:'The shrine gate has opened.',lit:'A little warmth returns to the snow.',need:'The gate is sealed. Awaken all five lanterns.',done:'The path is open. Continue toward the shrine.'},ar:{subtitle:'رحلة من النور',progress:'الفوانيس المضيئة',interact:'أشعل الفانوس',hint:'هناك فانوس ينتظر بالقرب منك.',begin:'ابدأ الرحلة',intro:'طريق صامت ينتظر تحت الثلج.<br>اعثر على الفوانيس، وأعد الدفء، وافتح الطريق.',controls:'W A S D / الأسهم — الحركة  •  الفأرة — النظر  •  E — التفاعل',gate:'لقد فُتحت بوابة المعبد.',lit:'عاد بعض الدفء إلى الثلج.',need:'البوابة مغلقة. أشعل الفوانيس الخمسة.',done:'أصبح الطريق مفتوحاً. تابع السير نحو المعبد.'}};
+function showToast(t){ui('toast').textContent=t;ui('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>ui('toast').classList.remove('show'),2600)}
+function updateLang(){let w=words[lang];ui('subtitle').textContent=w.subtitle;ui('progressLabel').textContent=w.progress;ui('interactText').textContent=w.interact;ui('hint').textContent=w.hint;ui('start').textContent=w.begin;ui('introText').innerHTML=w.intro;ui('controls').textContent=w.controls;ui('lang').textContent=lang==='en'?'العربية':'English';document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';}
+ui('lang').onclick=()=>{lang=lang==='en'?'ar':'en';updateLang()};updateLang();
+function lightNearest(){if(nearest<0)return;let l=lanterns[nearest];if(l.lit)return;l.lit=true;l.paneMat.emissive.setHex(0xffb83e);l.light.intensity=2.3;l.light.distance=10;l.group.scale.setScalar(1.04);let count=lanterns.filter(x=>x.lit).length;ui('count').textContent=count;ui('bar').style.width=(count/5*100)+'%';showToast(words[lang].lit);if(count>=5&&!gateOpen){gateOpen=true;gate.position.y=-5;showToast(words[lang].gate)}}
+function action(){if(nearest>=0)lightNearest();else if(player.position.z<-35&&!gateOpen)showToast(words[lang].need);else if(gateOpen&&player.position.z<-48)showToast(words[lang].done)}
+ui('interact').onclick=action;ui('mobileAction').onclick=action;
+document.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')action()});document.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let dragging=false,lastX=0;renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointerup',()=>dragging=false);renderer.domElement.addEventListener('pointermove',e=>{if(dragging&&started){yaw-=(e.clientX-lastX)*.004;lastX=e.clientX}});
+document.querySelectorAll('[data-move]').forEach(b=>{let k=b.dataset.move;b.addEventListener('pointerdown',e=>{keys['touch_'+k]=true;b.setPointerCapture(e.pointerId)});b.addEventListener('pointerup',()=>keys['touch_'+k]=false);b.addEventListener('pointerleave',()=>keys['touch_'+k]=false)});
+ui('start').onclick=()=>{started=true;ui('intro').style.opacity=0;setTimeout(()=>ui('intro').style.display='none',850)};
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);
+for(let i=0;i<n;i++){pos[i*3+1]-=vel[i];pos[i*3]+=.008;if(pos[i*3+1]<0){pos[i*3+1]=27;pos[i*3]=(Math.random()-.5)*75}}snowGeo.attributes.position.needsUpdate=true;
+if(started){let f=(keys.w||keys.arrowup||keys.touch_forward?1:0)-(keys.s||keys.arrowdown||keys.touch_back?1:0),s=(keys.d||keys.arrowright||keys.touch_right?1:0)-(keys.a||keys.arrowleft||keys.touch_left?1:0);let len=Math.hypot(f,s);if(len){f/=len;s/=len;let speed=dt*5;let dx=(s*Math.cos(yaw)+f*Math.sin(yaw))*speed,dz=(-f*Math.cos(yaw)+s*Math.sin(yaw))*speed;player.position.x+=dx;player.position.z+=dz;player.position.x=THREE.MathUtils.clamp(player.position.x,-8,8);player.position.z=THREE.MathUtils.clamp(player.position.z,-55,12);player.rotation.y=Math.atan2(dx,dz);player.position.y=Math.abs(Math.sin(clock.elapsedTime*10))*.035}
+let desired=new THREE.Vector3(player.position.x+Math.sin(yaw)*1.3,4.1,player.position.z+8.5);camera.position.lerp(desired,.08);camera.lookAt(player.position.x,1.3,player.position.z-3.2);
+nearest=-1;let dmin=3.2;lanterns.forEach((l,i)=>{if(l.lit)return;let d=l.group.position.distanceTo(player.position);if(d<dmin){dmin=d;nearest=i}});ui('interact').classList.toggle('show',nearest>=0);ui('hint').classList.toggle('show',nearest>=0);
+}
+lanterns.forEach(l=>{if(l.lit){l.light.intensity=2.1+Math.sin(clock.elapsedTime*2)*.15}});
+renderer.render(scene,camera)}
+camera.position.set(0,4,17);camera.lookAt(0,1,0);animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
